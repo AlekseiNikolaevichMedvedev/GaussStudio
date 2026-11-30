@@ -36,13 +36,27 @@ def test_index_and_assets():
     assert index.status_code == 200
     assert "Gauss Studio" in index.text
     assert "/static/app.js" in index.text
+    assert "settingsPopover" in index.text
+    assert "themeGrid" in index.text
 
     css = client.get("/static/styles.css")
     assert css.status_code == 200
     assert "--violet" in css.text
+    assert 'html[data-theme="imperial"]' in css.text
+    assert 'html[data-theme="paper"]' in css.text
+    assert 'html[data-density="compact"]' in css.text
+
+    script = client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "applyTheme" in script.text
+    assert "THEMES" in script.text
 
     font = client.get("/static/fonts/manrope-cyrillic.woff2")
     assert font.status_code == 200
+
+    favicon = client.get("/favicon.svg")
+    assert favicon.status_code == 200
+    assert "svg" in favicon.text
 
 
 def test_operation_endpoint_is_exact():

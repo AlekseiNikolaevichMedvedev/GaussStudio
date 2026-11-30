@@ -3,9 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080a12">
+  <meta name="theme-color" content="#07080f" id="themeColor">
   <meta name="description" content="Gauss Studio — красивая интерактивная среда для элементарных преобразований расширенных матриц. Точные дроби, подсказки и анимации.">
   <title>Gauss Studio — лаборатория строк</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('gauss-studio:theme');
+      if (['studio', 'imperial', 'crimson', 'paper'].indexOf(savedTheme) !== -1) {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+      var savedUi = JSON.parse(localStorage.getItem('gauss-studio:ui') || '{}');
+      if (savedUi.density === 'compact') document.documentElement.dataset.density = 'compact';
+      if (savedUi.motion === 'off') document.documentElement.dataset.motion = 'off';
+    } catch (error) {}
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -39,6 +50,9 @@
     </div>
 
     <nav class="top-actions" aria-label="Настройки">
+      <button class="icon-btn" id="settingsBtn" type="button" title="Настройки интерфейса" aria-label="Настройки интерфейса" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
       <button class="icon-btn" id="soundBtn" type="button" title="Звук включён" aria-label="Переключить звук" aria-pressed="true">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"/><path class="sound-wave" d="M15 9.5a4 4 0 0 1 0 5"/><path class="sound-wave" d="M17.8 7a8 8 0 0 1 0 10"/></svg>
       </button>
@@ -50,6 +64,44 @@
         <span>Новая матрица</span>
       </button>
     </nav>
+
+    <div class="theme-popover settings-popover" id="settingsPopover" role="dialog" aria-label="Настройки интерфейса" hidden>
+      <div class="theme-popover-head">
+        <span>Настройки интерфейса</span>
+        <button class="settings-close" type="button" id="settingsClose" aria-label="Закрыть настройки">×</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-head">
+          <span>Тема</span>
+          <span class="settings-value" id="settingsThemeName">Студия</span>
+        </div>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <div class="settings-copy"><strong>Звук</strong><span>Клики, нули и финал</span></div>
+          <button class="settings-switch" id="settingsSound" type="button" role="switch" aria-checked="true" aria-label="Звук"><span></span></button>
+        </div>
+        <div class="settings-row">
+          <div class="settings-copy"><strong>Анимации</strong><span>Движение и конфетти</span></div>
+          <button class="settings-switch" id="settingsMotion" type="button" role="switch" aria-checked="true" aria-label="Анимации"><span></span></button>
+        </div>
+        <div class="settings-row settings-row-stack">
+          <div class="settings-copy"><strong>Плотность</strong><span>Высота строк и отступы</span></div>
+          <div class="settings-segmented" id="settingsDensity" role="group" aria-label="Плотность интерфейса">
+            <button type="button" data-density="comfortable">Уютно</button>
+            <button type="button" data-density="compact">Компактно</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-foot">
+        <button class="settings-reset" id="settingsReset" type="button">Сбросить настройки</button>
+        <span>сохраняются автоматически</span>
+      </div>
+    </div>
   </header>
 
   <main class="app-shell">

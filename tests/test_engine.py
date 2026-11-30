@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fractions import Fraction
+from typing import Any, cast
 
 import pytest
 
@@ -8,6 +9,7 @@ from gauss_studio.engine import (
     PRESETS,
     MatrixError,
     RowOp,
+    _plan,
     analyze,
     apply_row_op,
     format_fraction,
@@ -327,6 +329,113 @@ def test_equation_with_identity_left_is_solved():
     report = analyze(board, augmented, "equation")
     assert report["goal_met"] is True
     assert report["solution_matrix"] == [["4"], ["-2"]]
+
+
+def test_parse_fraction_object_inputs_and_limits():
+    assert parse_fraction(Fraction(2, 3)) == Fraction(2, 3)
+    assert parse_fraction(7) == 7
+    with pytest.raises(MatrixError):
+        parse_fraction("10000000000001")
+    with pytest.raises(MatrixError):
+        parse_fraction("1/10000000000001")
+
+
+def test_read_board_validation_edges():
+    with pytest.raises(MatrixError):
+        read_board([], 0)
+    with pytest.raises(MatrixError):
+        read_board([["1"] for _ in range(9)], 0)
+    with pytest.raises(MatrixError):
+        read_board([["1"] * 17], 0)
+    with pytest.raises(MatrixError):
+        read_board([[]], 0)
+    with pytest.raises(MatrixError):
+        read_board([["1", "2"], ["3"]], 0)
+    with pytest.raises(MatrixError):
+        read_board([["1", "2"]], 2)
+
+
+def test_operation_validation_edges():
+    with pytest.raises(MatrixError):
+        read_operation("subtract", 0, 5, "1", 3)
+    with pytest.raises(MatrixError):
+        read_operation("subtract", 0, 1, "0", 3)
+    with pytest.raises(MatrixError):
+        read_operation("add", 0, 1, "0", 3)
+    swap = read_operation("swap", 0, 2, None, 3)
+    assert swap.factor == 1
+    scaled = read_operation("scale", 0, 2, "3", 3)
+    assert scaled.target == 2
+    with pytest.raises(MatrixError):
+        read_operation("scale", 0, 2, "0", 3)
+
+
+def test_apply_row_op_rejects_invalid_row():
+    board, _ = read_board([["1", "0"], ["0", "1"]], 0)
+    with pytest.raises(MatrixError):
+        apply_row_op(board, RowOp("swap", 0, 9))
+
+
+def test_inverse_and_equation_shape_errors():
+    one_by_two, augmented = read_board([["1", "0"]], 0)
+    with pytest.raises(MatrixError):
+        analyze(one_by_two, augmented, "inverse")
+
+    short_inverse, augmented = read_board([["1", "0", "0"], ["0", "1", "0"]], 1)
+    with pytest.raises(MatrixError):
+        analyze(short_inverse, augmented, "inverse")
+
+    rectangular, augmented = read_board([["1", "0", "0", "1"], ["0", "1", "0", "0"]], 1)
+    with pytest.raises(MatrixError):
+        analyze(rectangular, augmented, "equation")
+
+    identity, augmented = read_board([["1", "0"], ["0", "1"]], 0)
+    with pytest.raises(MatrixError):
+        analyze(identity, augmented, "equation")
+
+
+def test_plan_rejects_unknown_goal():
+    board, _ = read_board([["1", "0"], ["0", "1"]], 0)
+    with pytest.raises(MatrixError):
+        _plan(board, 0, cast(Any, "unknown"))
+
+
+def test_plan_moves_zero_row_down():
+    board, augmented = read_board([["0", "0", "0"], ["1", "0", "0"]], 0)
+    solved = solve(board, augmented, "rref")
+    assert solved["analysis"]["goal_met"] is True
+    assert solved["matrix"][-1] == ["0", "0", "0"]
+
+
+def test_variable_names_beyond_ten_columns():
+    row = [str(index + 1) for index in range(11)] + ["1"]
+    board, augmented = read_board([row], 1)
+    report = analyze(board, augmented, "echelon")
+    assert report["variable_names"][-1] == "x11"
+
+
+def test_operation_descriptions_for_add_and_subtract():
+    board, augmented = read_board([["1", "2"], ["3", "4"]], 0)
+    added = operation_result(board, augmented, "rref", RowOp("add", 0, 1, Fraction(2)))
+    subtracted = operation_result(board, augmented, "rref", RowOp("subtract", 0, 1, Fraction(2)))
+    assert "прибавлена" in added["description"]
+    assert "вычтена" in subtracted["description"]
+
+
+def test_hints_when_goal_is_already_met():
+    inverse_board, augmented = read_board(_with_identity([["1", "0"], ["0", "1"]]), 2)
+    inverse_hint = hint(inverse_board, augmented, "inverse")
+    assert inverse_hint["goal_met"] is True
+    assert "A⁻¹" in inverse_hint["title"]
+
+    equation_board, augmented = read_board([["1", "0", "2"], ["0", "1", "3"]], 1)
+    equation_hint = hint(equation_board, augmented, "equation")
+    assert equation_hint["goal_met"] is True
+    assert "X" in equation_hint["title"]
+
+    identity, augmented = read_board([["1", "0"], ["0", "1"]], 0)
+    generic_hint = hint(identity, augmented, "rref")
+    assert generic_hint["goal_met"] is True
 
 
 def test_format_fraction():

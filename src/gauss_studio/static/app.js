@@ -10,15 +10,51 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SYSTEM_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH_DEVICE = window.matchMedia('(pointer: coarse)').matches;
 const STORAGE_KEY = 'gauss-studio:board:v1';
 const SOUND_KEY = 'gauss-studio:sound';
+const UI_KEY = 'gauss-studio:ui';
 const SEEN_KEY = 'gauss-studio:seen';
 const MAX_HISTORY_STORED = 80;
 const API = '/api';
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, REDUCED_MOTION ? 0 : ms));
+const THEMES = {
+  studio: {
+    name: 'Студия',
+    note: 'фиолетовая лаборатория',
+    swatches: ['#07080f', '#8e7dff', '#46e7d2'],
+    themeColor: '#07080f',
+    confetti: ['#8e7dff', '#46e7d2', '#c9f56e', '#ffc66b', '#ff7b87', '#f3f4ff'],
+  },
+  imperial: {
+    name: 'Имперская',
+    note: 'чёрное золото · DSH',
+    swatches: ['#0b0b0b', '#d4af37', '#e5383b'],
+    themeColor: '#0b0b0b',
+    confetti: ['#d4af37', '#f0c75e', '#ffd777', '#9fd18a', '#e5383b', '#e8d5a3'],
+  },
+  crimson: {
+    name: 'Багровая',
+    note: 'вино и золото',
+    swatches: ['#2f0908', '#d4af37', '#ff6b5e'],
+    themeColor: '#2f0908',
+    confetti: ['#d4af37', '#f0c75e', '#ffd777', '#f9ece4', '#ff6b5e', '#b99c94'],
+  },
+  paper: {
+    name: 'Бумага',
+    note: 'светлая, тёплая',
+    swatches: ['#f3efe6', '#6250d8', '#0e8a7d'],
+    themeColor: '#f3efe6',
+    confetti: ['#6250d8', '#0e8a7d', '#a76b00', '#c23d49', '#c9f56e', '#3f382e'],
+  },
+};
+
+function motionReduced() {
+  return SYSTEM_REDUCED_MOTION || state.motion === 'off';
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, motionReduced() ? 0 : ms));
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const pad2 = (value) => String(value).padStart(2, '0');
 
@@ -253,6 +289,16 @@ const dom = {
   redoBtn: $('#redoBtn'),
   resetBtn: $('#resetBtn'),
   soundBtn: $('#soundBtn'),
+  settingsBtn: $('#settingsBtn'),
+  settingsPopover: $('#settingsPopover'),
+  settingsClose: $('#settingsClose'),
+  settingsThemeName: $('#settingsThemeName'),
+  settingsSound: $('#settingsSound'),
+  settingsMotion: $('#settingsMotion'),
+  settingsDensity: $('#settingsDensity'),
+  settingsReset: $('#settingsReset'),
+  themeGrid: $('#themeGrid'),
+  themeColor: $('#themeColor'),
   helpBtn: $('#helpBtn'),
   newBtn: $('#newBtn'),
   previewBar: $('#previewBar'),
@@ -383,6 +429,9 @@ const state = {
     undoThisBoard: false,
   },
   soundEnabled: storedValue(SOUND_KEY, '1') !== '0',
+  theme: document.documentElement.dataset.theme || 'studio',
+  density: document.documentElement.dataset.density === 'compact' ? 'compact' : 'comfortable',
+  motion: document.documentElement.dataset.motion === 'off' ? 'off' : 'full',
   editor: null,
   lastFocused: null,
   activeModal: null,
@@ -512,7 +561,7 @@ class Confetti {
   }
 
   burst(x, y, count = 18, power = 1) {
-    if (REDUCED_MOTION) return;
+    if (motionReduced()) return;
     for (let i = 0; i < count; i += 1) {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
       const speed = (2.4 + Math.random() * 5.2) * power;
@@ -545,7 +594,7 @@ class Confetti {
   }
 
   celebrate() {
-    if (REDUCED_MOTION) return;
+    if (motionReduced()) return;
     this.burst(this.width * 0.5, this.height * 0.48, 110, 1.35);
     window.setTimeout(() => this.burst(this.width * 0.22, this.height * 0.42, 55, 1.1), 160);
     window.setTimeout(() => this.burst(this.width * 0.78, this.height * 0.4, 55, 1.1), 290);
@@ -717,6 +766,120 @@ function closeModal(layer = state.activeModal) {
     state.lastFocused.focus({ preventScroll: true });
   }
   state.lastFocused = null;
+}
+
+/* ---------- interface settings ---------- */
+
+function persistUiSettings() {
+  persistValue(UI_KEY, JSON.stringify({
+    theme: state.theme,
+    density: state.density,
+    motion: state.motion,
+  }));
+}
+
+function renderThemeGrid() {
+  if (!dom.themeGrid) return;
+  dom.themeGrid.innerHTML = Object.entries(THEMES).map(([id, config]) => `
+    <button class="theme-card${id === state.theme ? ' is-active' : ''}" type="button" data-theme-id="${id}" aria-pressed="${id === state.theme}">
+      <span class="theme-card-top">
+        <span class="theme-name">${escapeHTML(config.name)}</span>
+        <span class="theme-check" aria-hidden="true">✓</span>
+      </span>
+      <span class="theme-swatches" aria-hidden="true">
+        ${config.swatches.map((color) => `<span class="theme-swatch" style="background:${color}"></span>`).join('')}
+      </span>
+      <span class="theme-card-note">${escapeHTML(config.note)}</span>
+    </button>
+  `).join('');
+}
+
+function applyTheme(theme, { persist = true, silent = false } = {}) {
+  const next = THEMES[theme] ? theme : 'studio';
+  const config = THEMES[next];
+  state.theme = next;
+  document.documentElement.dataset.theme = next;
+  persistValue('gauss-studio:theme', next);
+  if (dom.themeColor) dom.themeColor.setAttribute('content', config.themeColor);
+  confetti.colors = config.confetti.slice();
+  renderThemeGrid();
+  updateSettingsUI();
+  if (persist) persistUiSettings();
+  if (!silent) sfx.click();
+}
+
+function applyDensity(density, { persist = true, silent = false } = {}) {
+  state.density = density === 'compact' ? 'compact' : 'comfortable';
+  if (state.density === 'compact') {
+    document.documentElement.dataset.density = 'compact';
+  } else {
+    delete document.documentElement.dataset.density;
+  }
+  updateSettingsUI();
+  if (persist) persistUiSettings();
+  if (!silent) sfx.click();
+}
+
+function applyMotion(motion, { persist = true, silent = false } = {}) {
+  state.motion = motion === 'off' ? 'off' : 'full';
+  if (state.motion === 'off') {
+    document.documentElement.dataset.motion = 'off';
+  } else {
+    delete document.documentElement.dataset.motion;
+  }
+  updateSettingsUI();
+  if (persist) persistUiSettings();
+  if (!silent) sfx.click();
+}
+
+function setSoundEnabled(enabled, { persist = true, silent = false } = {}) {
+  state.soundEnabled = Boolean(enabled);
+  sfx.setEnabled(state.soundEnabled);
+  if (persist) persistValue(SOUND_KEY, state.soundEnabled ? '1' : '0');
+  dom.soundBtn.classList.toggle('sound-off', !state.soundEnabled);
+  dom.soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+  dom.soundBtn.title = state.soundEnabled ? 'Звук включён' : 'Звук выключен';
+  updateSettingsUI();
+  if (state.soundEnabled && !silent) sfx.click();
+}
+
+function updateSettingsUI() {
+  if (!dom.settingsPopover) return;
+  const theme = THEMES[state.theme] || THEMES.studio;
+  dom.settingsThemeName.textContent = theme.name;
+  dom.settingsSound.setAttribute('aria-checked', String(state.soundEnabled));
+  dom.settingsMotion.setAttribute('aria-checked', String(state.motion !== 'off'));
+  $$('[data-density]', dom.settingsDensity).forEach((button) => {
+    const active = button.dataset.density === state.density;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  dom.settingsBtn.title = `Настройки интерфейса · ${theme.name}`;
+}
+
+function openSettings() {
+  if (!dom.settingsPopover) return;
+  updateSettingsUI();
+  dom.settingsPopover.hidden = false;
+  dom.settingsBtn.setAttribute('aria-expanded', 'true');
+}
+
+function closeSettings() {
+  if (!dom.settingsPopover || dom.settingsPopover.hidden) return;
+  dom.settingsPopover.hidden = true;
+  dom.settingsBtn.setAttribute('aria-expanded', 'false');
+}
+
+function resetInterfaceSettings() {
+  applyTheme('studio', { silent: true });
+  applyDensity('comfortable', { silent: true });
+  applyMotion('full', { silent: true });
+  setSoundEnabled(true, { silent: true });
+  persistUiSettings();
+  renderThemeGrid();
+  updateSettingsUI();
+  closeSettings();
+  toast('Настройки сброшены', 'Тема «Студия», звук включён, анимации и уютная плотность.', 'success', 3200);
 }
 
 function setBusy(busy) {
@@ -1852,7 +2015,7 @@ function renderHistory() {
   if (current) {
     const list = dom.historyList;
     const target = current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
-    list.scrollTo({ top: Math.max(0, target), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    list.scrollTo({ top: Math.max(0, target), behavior: motionReduced() ? 'auto' : 'smooth' });
   }
 }
 
@@ -3123,14 +3286,29 @@ function bindEvents() {
   dom.redoBtn.addEventListener('click', redo);
   dom.resetBtn.addEventListener('click', resetBoard);
 
-  dom.soundBtn.addEventListener('click', () => {
-    state.soundEnabled = !state.soundEnabled;
-    sfx.setEnabled(state.soundEnabled);
-    persistValue(SOUND_KEY, state.soundEnabled ? '1' : '0');
-    dom.soundBtn.classList.toggle('sound-off', !state.soundEnabled);
-    dom.soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
-    dom.soundBtn.title = state.soundEnabled ? 'Звук включён' : 'Звук выключен';
-    if (state.soundEnabled) sfx.click();
+  dom.soundBtn.addEventListener('click', () => setSoundEnabled(!state.soundEnabled));
+
+  dom.settingsBtn.addEventListener('click', () => {
+    if (dom.settingsPopover.hidden) openSettings(); else closeSettings();
+  });
+  dom.settingsClose.addEventListener('click', closeSettings);
+  dom.settingsReset.addEventListener('click', resetInterfaceSettings);
+  dom.settingsSound.addEventListener('click', () => setSoundEnabled(!state.soundEnabled));
+  dom.settingsMotion.addEventListener('click', () => {
+    applyMotion(state.motion === 'off' ? 'full' : 'off');
+  });
+  dom.themeGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-theme-id]');
+    if (card) applyTheme(card.dataset.themeId);
+  });
+  dom.settingsDensity.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-density]');
+    if (button) applyDensity(button.dataset.density);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (dom.settingsPopover.hidden) return;
+    if (dom.settingsPopover.contains(event.target) || dom.settingsBtn.contains(event.target)) return;
+    closeSettings();
   });
 
   dom.newBtn.addEventListener('click', () => openNewMatrixModal());
@@ -3219,6 +3397,12 @@ function bindEvents() {
 
 function handleGlobalKeydown(event) {
   if (event.key === 'Escape') {
+    if (dom.settingsPopover && !dom.settingsPopover.hidden) {
+      event.preventDefault();
+      closeSettings();
+      dom.settingsBtn.focus({ preventScroll: true });
+      return;
+    }
     if (state.activeModal) {
       event.preventDefault();
       closeModal();
@@ -3319,10 +3503,12 @@ function trapFocus(event, layer) {
 /* ---------- boot ---------- */
 
 async function boot() {
-  dom.soundBtn.classList.toggle('sound-off', !state.soundEnabled);
-  dom.soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
-  dom.soundBtn.title = state.soundEnabled ? 'Звук включён' : 'Звук выключен';
-  sfx.setEnabled(state.soundEnabled);
+  applyTheme(state.theme, { persist: false, silent: true });
+  applyDensity(state.density, { persist: false, silent: true });
+  applyMotion(state.motion, { persist: false, silent: true });
+  setSoundEnabled(state.soundEnabled, { persist: false, silent: true });
+  renderThemeGrid();
+  updateSettingsUI();
   bindEvents();
   dom.footerVersion.textContent = 'v0.1';
   dom.hintBtn.disabled = true;

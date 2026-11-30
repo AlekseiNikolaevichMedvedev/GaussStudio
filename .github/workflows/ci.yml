@@ -19,5 +19,12 @@ jobs:
         run: uv run ruff check .
       - name: Check formatting
         run: uv run ruff format --check .
-      - name: Tests
-        run: uv run pytest
+      - name: Type check
+        run: uvx --from "ty==0.0.110" ty check src tests
+      - name: Tests with coverage
+        run: >-
+          uv run --with "pytest-cov==7.1.0" pytest
+          --cov=gauss_studio
+          --cov-branch
+          --cov-report=term-missing
+          --cov-fail-under=95
