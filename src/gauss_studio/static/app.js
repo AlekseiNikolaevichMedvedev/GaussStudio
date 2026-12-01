@@ -360,6 +360,7 @@ const dom = {
   rowsCount: $('#rowsCount'),
   varsLabel: $('#varsLabel'),
   rowsLabel: $('#rowsLabel'),
+  builderMode: $('#builderMode'),
   augToggle: $('#augToggle'),
   matrixEditor: $('#matrixEditor'),
   presetList: $('#presetList'),
@@ -959,21 +960,45 @@ function makeInverseDefault() {
   ];
 }
 
+function randomNonZeroInt(min, max) {
+  let value = 0;
+  while (value === 0) value = Math.floor(Math.random() * (max - min + 1)) + min;
+  return value;
+}
+
 function randomInvertibleMatrix(size) {
-  const values = identityRows(size);
-  for (let step = 0; step < size * 3; step += 1) {
-    const source = Math.floor(Math.random() * size);
-    const target = Math.floor(Math.random() * size);
-    if (source === target) continue;
-    let factor = Math.floor(Math.random() * 7) - 3;
-    if (factor === 0) factor = 1;
-    for (let column = 0; column < size; column += 1) {
-      const next = Frac.parse(values[target][column], { emptyZero: true })
-        .add(Frac.of(BigInt(factor)).mul(Frac.parse(values[source][column], { emptyZero: true })));
-      values[target][column] = next.toString();
+  // A non-zero diagonal guarantees det(A) != 0; row additions keep it non-zero.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const values = Array.from({ length: size }, (_, row) => (
+      Array.from({ length: size }, (_, column) => (
+        row === column ? String(randomNonZeroInt(-4, 4)) : '0'
+      ))
+    ));
+    for (let step = 0; step < size * 4; step += 1) {
+      const source = Math.floor(Math.random() * size);
+      const target = Math.floor(Math.random() * size);
+      if (source === target) continue;
+      const factor = randomNonZeroInt(-3, 3);
+      for (let column = 0; column < size; column += 1) {
+        const next = Frac.parse(values[target][column], { emptyZero: true })
+          .add(Frac.of(BigInt(factor)).mul(Frac.parse(values[source][column], { emptyZero: true })));
+        values[target][column] = next.toString();
+      }
     }
+    if (!determinantOf(values).isZero()) return values;
   }
-  return values;
+  // Defensive fallback: diagonal matrix with non-zero entries.
+  return Array.from({ length: size }, (_, row) => (
+    Array.from({ length: size }, (_, column) => (
+      row === column ? String(randomNonZeroInt(1, 5)) : '0'
+    ))
+  ));
+}
+
+function randomRectMatrix(rows, columns, min = -5, max = 5) {
+  return Array.from({ length: rows }, () => (
+    Array.from({ length: columns }, () => String(Math.floor(Math.random() * (max - min + 1)) + min))
+  ));
 }
 
 /* ---------- matrix rendering ---------- */
@@ -2780,6 +2805,7 @@ function openNewMatrixModal(options = {}) {
     const size = values.length;
     state.editor = {
       mode: 'inverse',
+      goal: 'inverse',
       rows: size,
       vars: size,
       rhsCols: 0,
@@ -2814,6 +2840,7 @@ function openNewMatrixModal(options = {}) {
     const rhsCols = matrixB[0]?.length || 1;
     state.editor = {
       mode: 'equation',
+      goal: 'equation',
       rows: size,
       vars: size,
       rhsCols,
@@ -2827,6 +2854,7 @@ function openNewMatrixModal(options = {}) {
     const pristine = state.historyIndex === 0;
     state.editor = {
       mode: 'system',
+      goal: state.goal,
       rows: state.matrix.length || 3,
       vars: coefficientCount || 3,
       rhsCols: state.augmented > 0 ? 1 : 0,
@@ -2868,6 +2896,82 @@ function syncEditorControls() {
   dom.rhsColsControl.hidden = !equation;
   dom.matrixEditor.classList.toggle('is-inverse', inverse);
   dom.matrixEditor.classList.toggle('is-equation', equation);
+  const activeMode = mode === 'system'
+    ? (state.editor.goal === 'rref' ? 'rref' : 'echelon')
+    : mode;
+  $$('button', dom.builderMode).forEach((button) => {
+    const active = button.dataset.editorMode === activeMode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function setEditorMode(modeId) {
+  if (!state.editor) return;
+  const editor = state.editor;
+  const size = clamp(editor.rows || 3, 2, 8);
+  const currentMode = editor.mode === 'system'
+    ? (editor.goal === 'rref' ? 'rref' : 'echelon')
+    : editor.mode;
+  if (modeId === currentMode) return;
+
+  if (editor.mode === 'system' && (modeId === 'echelon' || modeId === 'rref')) {
+    editor.goal = modeId;
+    syncEditorControls();
+    return;
+  }
+
+  if (modeId === 'inverse') {
+    state.editor = {
+      mode: 'inverse',
+      goal: 'inverse',
+      rows: size,
+      vars: size,
+      rhsCols: 0,
+      aug: false,
+      values: identityRows(size),
+      inverse: true,
+      presetId: null,
+      presetGoal: 'inverse',
+    };
+  } else if (modeId === 'equation') {
+    const rhsCols = clamp(editor.rhsCols || 1, 1, Math.max(1, Math.min(8, 16 - size)));
+    const matrixB = Array.from({ length: size }, () => Array.from({ length: rhsCols }, () => '0'));
+    state.editor = {
+      mode: 'equation',
+      goal: 'equation',
+      rows: size,
+      vars: size,
+      rhsCols,
+      aug: true,
+      values: identityRows(size).map((row, index) => [...row, ...matrixB[index]]),
+      inverse: false,
+      presetId: null,
+      presetGoal: 'equation',
+    };
+  } else {
+    const goal = modeId === 'rref' ? 'rref' : 'echelon';
+    const rows = clamp(editor.rows || 3, 2, 8);
+    const vars = clamp(editor.vars || 3, 1, 9);
+    const keepRhs = editor.mode === 'system' ? editorRhsCols(editor) : 1;
+    const rhsCols = keepRhs > 0 ? 1 : 0;
+    state.editor = {
+      mode: 'system',
+      goal,
+      rows,
+      vars,
+      rhsCols,
+      aug: rhsCols > 0,
+      values: makeDefaultValues(rows, vars, rhsCols > 0),
+      inverse: false,
+      presetId: null,
+      presetGoal: null,
+    };
+  }
+  syncEditorControls();
+  renderEditor();
+  renderPresetList();
+  sfx.click();
 }
 
 function resizeEditorValues(rows, vars, rhsCols) {
@@ -3092,6 +3196,8 @@ function loadPresetIntoEditor(presetId) {
     state.editor.presetId = preset.id;
     state.editor.presetGoal = 'equation';
   } else {
+    state.editor.mode = 'system';
+    state.editor.goal = preset.goal === 'rref' ? 'rref' : 'echelon';
     state.editor.rows = preset.matrix.length;
     state.editor.vars = coefficients;
     state.editor.rhsCols = augmented > 0 ? 1 : 0;
@@ -3106,59 +3212,87 @@ function loadPresetIntoEditor(presetId) {
   sfx.click();
 }
 
-function randomEditor() {
-  if (!state.editor) return;
-  const mode = state.editor.mode || 'system';
-  if (mode === 'inverse') {
-    const size = 2 + Math.floor(Math.random() * 4);
-    state.editor.rows = size;
-    state.editor.vars = size;
-    state.editor.rhsCols = 0;
-    state.editor.aug = false;
-    state.editor.values = randomInvertibleMatrix(size);
-    state.editor.presetId = null;
-    state.editor.presetGoal = 'inverse';
-  } else if (mode === 'equation') {
-    const size = 2 + Math.floor(Math.random() * 3);
-    const rhsCols = 1 + Math.floor(Math.random() * Math.min(3, 16 - size));
-    const matrixA = randomInvertibleMatrix(size);
-    const matrixB = matrixA.map(() => (
-      Array.from({ length: rhsCols }, () => String(Math.floor(Math.random() * 11) - 5))
-    ));
-    state.editor.rows = size;
-    state.editor.vars = size;
-    state.editor.rhsCols = rhsCols;
-    state.editor.aug = true;
-    state.editor.values = matrixA.map((row, index) => [...row, ...matrixB[index]]);
-    state.editor.presetId = null;
-    state.editor.presetGoal = 'equation';
-  } else {
-    const rows = 2 + Math.floor(Math.random() * 4);
-    const vars = 2 + Math.floor(Math.random() * 3);
-    const aug = Math.random() > 0.16;
-    const values = [];
-    for (let row = 0; row < rows; row += 1) {
-      const line = [];
-      for (let column = 0; column < vars; column += 1) {
-        let value = Math.floor(Math.random() * 11) - 5;
-        if (row === column && value === 0) value = 1;
-        line.push(String(value));
-      }
-      if (aug) line.push(String(Math.floor(Math.random() * 13) - 6));
-      values.push(line);
+async function launchRandomBoard({ matrix, augmented, goal, name }) {
+  if (state.busy) return;
+  const originalLabel = dom.randomBtn.innerHTML;
+  dom.randomBtn.disabled = true;
+  dom.createBoardBtn.disabled = true;
+  dom.randomBtn.textContent = 'Генерируем…';
+  try {
+    await openBoard({
+      matrix,
+      augmented,
+      goal,
+      name,
+      presetId: null,
+      resetStats: true,
+    });
+    closeModal(dom.newModal);
+    if (!TOUCH_DEVICE) {
+      toast('Случайная задача', `${name} · размер выбран вами`, 'success', 2800);
     }
-    state.editor.rows = rows;
-    state.editor.vars = vars;
-    state.editor.rhsCols = aug ? 1 : 0;
-    state.editor.aug = aug;
-    state.editor.values = values;
-    state.editor.presetId = null;
-    state.editor.presetGoal = null;
+  } catch (error) {
+    toast('Не удалось создать задачу', error.message, 'error', 4200);
+  } finally {
+    dom.randomBtn.disabled = false;
+    dom.createBoardBtn.disabled = false;
+    dom.randomBtn.innerHTML = originalLabel;
   }
-  syncEditorControls();
-  renderEditor();
-  renderPresetList();
+}
+
+async function randomTask() {
+  if (!state.editor || state.busy) return;
   sfx.click();
+  const editor = state.editor;
+  const mode = editor.mode || 'system';
+  if (mode === 'inverse') {
+    const size = clamp(editor.rows, 2, 8);
+    const matrixA = randomInvertibleMatrix(size);
+    if (determinantOf(matrixA).isZero()) {
+      toast('Генератор ошибся', 'Матрица получилась вырожденной — попробуйте ещё раз.', 'error');
+      return;
+    }
+    await launchRandomBoard({
+      matrix: boardWithIdentity(matrixA),
+      augmented: size,
+      goal: 'inverse',
+      name: `Случайная A⁻¹ ${size}×${size}`,
+    });
+    return;
+  }
+
+  if (mode === 'equation') {
+    const size = clamp(editor.rows, 2, 8);
+    const rhsCols = clamp(editor.rhsCols || 1, 1, Math.max(1, Math.min(8, 16 - size)));
+    const matrixA = randomInvertibleMatrix(size);
+    if (determinantOf(matrixA).isZero()) {
+      toast('Генератор ошибся', 'Матрица получилась вырожденной — попробуйте ещё раз.', 'error');
+      return;
+    }
+    const matrixB = randomRectMatrix(size, rhsCols, -5, 5);
+    await launchRandomBoard({
+      matrix: matrixA.map((row, index) => [...row, ...matrixB[index]]),
+      augmented: rhsCols,
+      goal: 'equation',
+      name: `Случайная A·X=B ${size}×${rhsCols}`,
+    });
+    return;
+  }
+
+  const rows = clamp(editor.rows, 2, 8);
+  const maxVars = editorRhsCols(editor) > 0 ? 9 : 10;
+  const vars = clamp(editor.vars, 1, maxVars);
+  const rhsCols = editorRhsCols(editor);
+  const values = randomRectMatrix(rows, vars + rhsCols, -5, 5);
+  if (values.every((row) => row.slice(0, vars).every((cell) => cell === '0'))) {
+    values[0][0] = '1';
+  }
+  await launchRandomBoard({
+    matrix: values,
+    augmented: rhsCols,
+    goal: editor.goal === 'rref' ? 'rref' : 'echelon',
+    name: `Случайная ${rows}×${vars + rhsCols}`,
+  });
 }
 
 async function createBoardFromEditor() {
@@ -3216,7 +3350,11 @@ async function createBoardFromEditor() {
       toastText = 'Слева A, справа B. Приведите A к I — справа появится X.';
     } else {
       augmented = rhsCols;
-      goal = preset?.goal === 'rref' ? 'rref' : (preset?.goal === 'echelon' ? 'echelon' : state.goal);
+      goal = preset?.goal === 'rref'
+        ? 'rref'
+        : (preset?.goal === 'echelon'
+          ? 'echelon'
+          : (state.editor.goal === 'rref' ? 'rref' : 'echelon'));
       name = preset?.name || 'Своя матрица';
       toastTitle = 'Доска готова';
       toastText = 'Выберите строку-источник — и вперёд.';
@@ -3360,6 +3498,10 @@ function bindEvents() {
   dom.rhsColsControl.querySelectorAll('[data-step]').forEach((button) => {
     button.addEventListener('click', () => editDimension(button.dataset.step, Number(button.dataset.delta)));
   });
+  dom.builderMode.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-editor-mode]');
+    if (button) setEditorMode(button.dataset.editorMode);
+  });
 
   dom.augToggle.addEventListener('change', () => {
     if (!state.editor || state.editor.mode !== 'system') return;
@@ -3401,7 +3543,7 @@ function bindEvents() {
     loadPresetIntoEditor(card.dataset.presetId);
   });
 
-  dom.randomBtn.addEventListener('click', randomEditor);
+  dom.randomBtn.addEventListener('click', () => { void randomTask(); });
   dom.createBoardBtn.addEventListener('click', () => { void createBoardFromEditor(); });
 
   document.addEventListener('keydown', handleGlobalKeydown);
