@@ -364,10 +364,19 @@ def test_operation_validation_edges():
         read_operation("add", 0, 1, "0", 3)
     swap = read_operation("swap", 0, 2, None, 3)
     assert swap.factor == 1
+    added = read_operation("add", 0, 2, "2", 3)
+    assert added.factor == 2
     scaled = read_operation("scale", 0, 2, "3", 3)
     assert scaled.target == 2
     with pytest.raises(MatrixError):
         read_operation("scale", 0, 2, "0", 3)
+
+
+def test_inverse_identity_with_singular_right_block():
+    board, augmented = read_board([["1", "0", "0", "0"], ["0", "1", "0", "0"]], 2)
+    report = analyze(board, augmented, "inverse")
+    assert report["goal_met"] is True
+    assert report["determinant"] == "1"
 
 
 def test_apply_row_op_rejects_invalid_row():

@@ -9,7 +9,7 @@
   <script>
     try {
       var savedTheme = localStorage.getItem('gauss-studio:theme');
-      if (['studio', 'imperial', 'crimson', 'paper'].indexOf(savedTheme) !== -1) {
+      if (['studio', 'imperial', 'crimson', 'paper', 'mono', 'invert'].indexOf(savedTheme) !== -1) {
         document.documentElement.dataset.theme = savedTheme;
       }
       var savedUi = JSON.parse(localStorage.getItem('gauss-studio:ui') || '{}');

@@ -44,12 +44,16 @@ def test_index_and_assets():
     assert "--violet" in css.text
     assert 'html[data-theme="imperial"]' in css.text
     assert 'html[data-theme="paper"]' in css.text
+    assert 'html[data-theme="mono"]' in css.text
+    assert 'html[data-theme="invert"]' in css.text
     assert 'html[data-density="compact"]' in css.text
 
     script = client.get("/static/app.js")
     assert script.status_code == 200
     assert "applyTheme" in script.text
     assert "THEMES" in script.text
+    assert "Ч/Б" in script.text
+    assert "Б/Ч" in script.text
 
     font = client.get("/static/fonts/manrope-cyrillic.woff2")
     assert font.status_code == 200

@@ -63,7 +63,7 @@ def parse_fraction(raw: str | int | Fraction) -> Fraction:
             if " " in text:
                 whole, _, rest = text.partition(" ")
                 rest = rest.strip()
-                if not rest:
+                if not rest:  # pragma: no cover - trailing spaces are stripped above
                     value = Fraction(whole)
                 else:
                     sign = -1 if whole.strip().startswith("-") else 1
@@ -583,7 +583,7 @@ def analyze(board: Sequence[Sequence[Fraction]], augmented: int, goal: GoalKind)
         reduced, pivots = _rank_and_pivots(board, cols)
         solution = []
         for row, col in pivots:
-            if col >= coeff_cols:
+            if col >= coeff_cols:  # pragma: no cover - inconsistent systems leave early
                 solution = None
                 break
             solution.append(

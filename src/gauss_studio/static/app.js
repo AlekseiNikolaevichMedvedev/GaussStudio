@@ -48,6 +48,20 @@ const THEMES = {
     themeColor: '#f3efe6',
     confetti: ['#6250d8', '#0e8a7d', '#a76b00', '#c23d49', '#c9f56e', '#3f382e'],
   },
+  mono: {
+    name: 'Ч/Б',
+    note: 'чёрный · белый',
+    swatches: ['#000000', '#ffffff', '#9a9a9a'],
+    themeColor: '#000000',
+    confetti: ['#ffffff', '#f2f2f2', '#d9d9d9', '#9a9a9a', '#666666', '#ffffff'],
+  },
+  invert: {
+    name: 'Б/Ч',
+    note: 'белый · чёрный',
+    swatches: ['#ffffff', '#000000', '#555555'],
+    themeColor: '#ffffff',
+    confetti: ['#000000', '#222222', '#444444', '#777777', '#aaaaaa', '#000000'],
+  },
 };
 
 function motionReduced() {
