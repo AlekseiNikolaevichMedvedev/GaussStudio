@@ -68,6 +68,19 @@ uv run gauss-studio --reload
 
 Документация API (Swagger UI) — на **http://127.0.0.1:8765/api/docs**.
 
+### Android APK
+
+Офлайн-сборка лежит в `android/`: WebView + встроенный Python-движок через
+Chaquopy. Сеть и разрешение `INTERNET` не нужны.
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Подробности — в
+[`android/README.md`](android/README.md).
+
 ---
 
 ## Как играть
@@ -239,10 +252,13 @@ AIG/gauss/
 │       ├── index.html
 │       ├── styles.css           # дизайн-система, адаптив, анимации
 │       ├── app.js               # состояние, рендеринг, звук, конфетти
+│       ├── standalone.js        # офлайн-мост /api → Python в APK
 │       └── fonts/               # локальные вариативные шрифты
 ├── tests/
 │   ├── test_engine.py
-│   └── test_api.py
+│   ├── test_api.py
+│   └── test_cli.py
+├── android/                     # WebView + Chaquopy APK
 ├── docs/                        # скриншоты для README
 └── .github/workflows/ci.yml
 ```
@@ -252,6 +268,7 @@ AIG/gauss/
 - **Python 3.11+**, `fractions`, `dataclasses`
 - **FastAPI + Uvicorn**, Pydantic-валидация
 - **Vanilla JS + CSS**, без сборщика и фреймворков
+- **Android WebView + Chaquopy** — офлайн-APK с тем же Python-движком
 - **uv** для окружения; **pytest + pytest-cov**, **ruff** и **ty** для качества (покрытие 99.85%, проверка типов в CI)
 - Локальные шрифты Manrope, Unbounded и JetBrains Mono — интерфейс не зависит от CDN
 

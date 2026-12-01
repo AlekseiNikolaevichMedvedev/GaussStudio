@@ -8,6 +8,17 @@ __pycache__/
 .coverage.*
 htmlcov/
 .ty/
+
+# Android build
+.toolchain/
+dist/
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/
+android/app/src/main/python/gauss_studio/
 dist/
 build/
 *.egg-info/

@@ -17,8 +17,8 @@
       if (savedUi.motion === 'off') document.documentElement.dataset.motion = 'off';
     } catch (error) {}
   </script>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/styles.css">
 </head>
 <body>
   <canvas id="confetti" aria-hidden="true"></canvas>
@@ -31,7 +31,7 @@
   </div>
 
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Gauss Studio — на главную">
+    <a class="brand" href="#" aria-label="Gauss Studio — на главную">
       <span class="brand-mark" aria-hidden="true">
         <span class="brand-g">G</span>
         <span class="brand-orbit"></span>
@@ -288,7 +288,7 @@
 
   <footer class="footer">
     <span>Gauss Studio <span class="footer-dot">·</span> лаборатория строк</span>
-    <span class="footer-meta">Python / FastAPI <span class="footer-dot">·</span> точная арифметика <span class="footer-dot">·</span> <span id="footerVersion">v0.1</span></span>
+    <span class="footer-meta">Python <span class="footer-dot">·</span> точная арифметика <span class="footer-dot">·</span> <span id="footerVersion">v0.1</span></span>
   </footer>
 
   <div class="modal-layer" id="newModal" hidden>
@@ -440,6 +440,7 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
-  <script type="module" src="/static/app.js"></script>
+  <script src="static/standalone.js"></script>
+  <script type="module" src="static/app.js"></script>
 </body>
 </html>

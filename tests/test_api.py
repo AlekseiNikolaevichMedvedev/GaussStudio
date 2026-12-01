@@ -35,7 +35,9 @@ def test_index_and_assets():
     index = client.get("/")
     assert index.status_code == 200
     assert "Gauss Studio" in index.text
-    assert "/static/app.js" in index.text
+    assert "static/app.js" in index.text
+    assert "static/standalone.js" in index.text
+    assert 'href="/static/' not in index.text
     assert "settingsPopover" in index.text
     assert "themeGrid" in index.text
 
@@ -47,6 +49,8 @@ def test_index_and_assets():
     assert 'html[data-theme="mono"]' in css.text
     assert 'html[data-theme="invert"]' in css.text
     assert 'html[data-density="compact"]' in css.text
+    assert 'url("fonts/' in css.text
+    assert 'url("/static/fonts/' not in css.text
 
     script = client.get("/static/app.js")
     assert script.status_code == 200
@@ -54,6 +58,10 @@ def test_index_and_assets():
     assert "THEMES" in script.text
     assert "Ч/Б" in script.text
     assert "Б/Ч" in script.text
+
+    standalone = client.get("/static/standalone.js")
+    assert standalone.status_code == 200
+    assert "GaussAndroid" in standalone.text
 
     font = client.get("/static/fonts/manrope-cyrillic.woff2")
     assert font.status_code == 200
