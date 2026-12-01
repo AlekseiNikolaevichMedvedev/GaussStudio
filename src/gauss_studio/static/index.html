@@ -193,16 +193,16 @@
       <div class="control-dock" aria-label="Панель преобразований">
         <div class="op-switch" role="tablist" aria-label="Операция">
           <button type="button" class="op-tab active" data-op="subtract" role="tab" aria-selected="true">
-            <span class="op-glyph">−</span><span>вычесть</span><kbd>1</kbd>
+            <span class="op-glyph">−</span><span data-short="выч.">вычесть</span><kbd>1</kbd>
           </button>
           <button type="button" class="op-tab" data-op="add" role="tab" aria-selected="false">
-            <span class="op-glyph">+</span><span>прибавить</span><kbd>2</kbd>
+            <span class="op-glyph">+</span><span data-short="приб.">прибавить</span><kbd>2</kbd>
           </button>
           <button type="button" class="op-tab" data-op="swap" role="tab" aria-selected="false">
-            <span class="op-glyph">⇄</span><span>поменять</span><kbd>3</kbd>
+            <span class="op-glyph">⇄</span><span data-short="пом.">поменять</span><kbd>3</kbd>
           </button>
           <button type="button" class="op-tab" data-op="scale" role="tab" aria-selected="false">
-            <span class="op-glyph">×</span><span>умножить</span><kbd>4</kbd>
+            <span class="op-glyph">×</span><span data-short="умн.">умножить</span><kbd>4</kbd>
           </button>
         </div>
 
@@ -238,8 +238,14 @@
       </div>
     </section>
 
-    <aside class="sidebar" aria-label="Состояние и история">
-      <section class="panel status-panel">
+    <aside class="sidebar" aria-label="Состояние и история" data-mobile-panel="status">
+      <nav class="mobile-panel-tabs" id="mobilePanelTabs" role="tablist" aria-label="Панели рабочей среды">
+        <button type="button" role="tab" data-mobile-panel="status" aria-controls="statusPanel" aria-selected="true" class="active">Система</button>
+        <button type="button" role="tab" data-mobile-panel="hint" aria-controls="hintPanel" aria-selected="false">Подсказка</button>
+        <button type="button" role="tab" data-mobile-panel="history" aria-controls="historyPanel" aria-selected="false">Ходы</button>
+        <button type="button" role="tab" data-mobile-panel="collection" aria-controls="collectionPanel" aria-selected="false">Коллекция</button>
+      </nav>
+      <section class="panel status-panel" id="statusPanel">
         <header class="panel-head">
           <div class="panel-title"><span class="panel-index">01</span> <span id="statusPanelTitle">Система</span></div>
           <span class="status-pill" id="statusPill">совместна</span>
@@ -255,7 +261,7 @@
         </div>
       </section>
 
-      <section class="panel hint-panel">
+      <section class="panel hint-panel" id="hintPanel">
         <header class="panel-head">
           <div class="panel-title"><span class="panel-index">02</span> Подсказка</div>
           <button class="text-btn" id="hintBtn" type="button">Подсказать <kbd>H</kbd></button>
@@ -268,7 +274,7 @@
         </div>
       </section>
 
-      <section class="panel history-panel">
+      <section class="panel history-panel" id="historyPanel">
         <header class="panel-head">
           <div class="panel-title"><span class="panel-index">03</span> Ходы</div>
           <span class="history-count" id="historyCount">1</span>
@@ -276,7 +282,7 @@
         <ol class="history-list" id="historyList" aria-label="История преобразований"></ol>
       </section>
 
-      <section class="panel collection-panel">
+      <section class="panel collection-panel" id="collectionPanel">
         <header class="panel-head">
           <div class="panel-title"><span class="panel-index">04</span> Коллекция</div>
           <span class="collection-count" id="collectionCount">0 / 4</span>

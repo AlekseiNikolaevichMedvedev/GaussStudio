@@ -285,6 +285,8 @@ function determinantOf(matrix) {
 
 const dom = {
   body: document.body,
+  sidebar: $('.sidebar'),
+  mobilePanelTabs: $('#mobilePanelTabs'),
   matrix: $('#matrix'),
   matrixScroll: $('#matrixScroll'),
   matrixCard: $('#matrixCard'),
@@ -750,6 +752,23 @@ function toast(title, message = '', type = 'info', duration = 3400) {
     node.classList.add('is-leaving');
     window.setTimeout(() => node.remove(), 320);
   }, duration);
+}
+
+function activateMobilePanel(name) {
+  if (!dom.sidebar || !dom.mobilePanelTabs) return;
+  const tabs = $$('button', dom.mobilePanelTabs);
+  const valid = tabs.some((tab) => tab.dataset.mobilePanel === name);
+  const next = valid ? name : 'status';
+  dom.sidebar.dataset.mobilePanel = next;
+  tabs.forEach((tab) => {
+    const active = tab.dataset.mobilePanel === next;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+}
+
+function focusHintPanelOnPhone() {
+  if (window.matchMedia('(max-width: 600px)').matches) activateMobilePanel('hint');
 }
 
 function syncBodyLock() {
@@ -1509,17 +1528,18 @@ function validateOperation() {
 
 function updateControls() {
   const validation = validateOperation();
+  const compactLabel = window.matchMedia('(max-width: 780px)').matches;
   dom.applyBtn.disabled = state.busy || state.autoplay || !validation.ok;
 
   if (state.op === 'swap') {
-    dom.applyLabel.textContent = 'Поменять строки';
+    dom.applyLabel.textContent = compactLabel ? 'Поменять' : 'Поменять строки';
   } else if (state.op === 'scale') {
-    dom.applyLabel.textContent = state.selection.source !== null
+    dom.applyLabel.textContent = !compactLabel && state.selection.source !== null
       ? `Умножить R${state.selection.source + 1}`
       : 'Умножить';
   } else {
     const base = OP_META[state.op].label;
-    dom.applyLabel.textContent = state.selection.target !== null
+    dom.applyLabel.textContent = !compactLabel && state.selection.target !== null
       ? `${base} из R${state.selection.target + 1}`
       : base;
   }
@@ -2206,6 +2226,7 @@ async function requestHint() {
     state.stats.hintsUsed += 1;
     state.stats.hintThisBoard = true;
     renderHint(result);
+    focusHintPanelOnPhone();
     sfx.click();
     schedulePersist();
   } catch (error) {
@@ -3501,6 +3522,12 @@ function bindEvents() {
   dom.builderMode.addEventListener('click', (event) => {
     const button = event.target.closest('[data-editor-mode]');
     if (button) setEditorMode(button.dataset.editorMode);
+  });
+  dom.mobilePanelTabs.addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-mobile-panel]');
+    if (!tab) return;
+    activateMobilePanel(tab.dataset.mobilePanel);
+    sfx.click();
   });
 
   dom.augToggle.addEventListener('change', () => {

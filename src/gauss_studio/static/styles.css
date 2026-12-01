@@ -840,6 +840,33 @@ kbd {
   animation: rise-in 0.8s 0.08s var(--ease) both;
 }
 
+.mobile-panel-tabs {
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel-soft);
+}
+
+.mobile-panel-tabs button {
+  min-height: 32px;
+  padding: 0 3px;
+  border-radius: 7px;
+  color: var(--dim);
+  font-size: 8.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: 0.18s var(--ease);
+}
+
+.mobile-panel-tabs button.active {
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--violet-bright);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.18);
+}
+
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
@@ -3853,6 +3880,15 @@ body.is-loading .matrix-card {
   .apply-btn {
     min-width: 168px;
   }
+  .control-dock {
+    position: static;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 1181px) {
+  .control-dock {
+    position: static;
+  }
 }
 
 @media (max-width: 1500px) {
@@ -3883,7 +3919,7 @@ body.is-loading .matrix-card {
     padding-top: 4px;
   }
   .history-panel {
-    grid-row: span 2;
+    grid-row: auto;
   }
   .matrix {
     max-width: none;
@@ -3940,20 +3976,22 @@ body.is-loading .matrix-card {
   .goal-switch {
     display: grid;
     align-self: stretch;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, 1fr);
     gap: 3px;
   }
   .goal-switch button {
     flex: 1;
     padding: 8px 6px;
-    font-size: 10.5px;
+    font-size: 10px;
   }
   .goal-symbol {
     font-size: 7px;
     padding: 1px 3px;
   }
   .sidebar {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
   .matrix-topline {
     padding: 12px 15px;
@@ -4013,9 +4051,6 @@ body.is-loading .matrix-card {
     justify-content: center;
     padding: 7px 4px;
   }
-  .op-tab span:nth-child(2) {
-    display: none;
-  }
   .op-tab .op-glyph {
     width: 22px;
     height: 22px;
@@ -4057,14 +4092,15 @@ body.is-loading .matrix-card {
     font-size: 17px;
   }
   .apply-btn {
-    flex: 0 0 52px;
-    min-width: 52px;
+    flex: 0 0 104px;
+    min-width: 104px;
     min-height: 46px;
-    padding: 0;
-    font-size: 0;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 10px;
   }
   .apply-btn .apply-arrow {
-    font-size: 20px;
+    font-size: 16px;
     opacity: 1;
   }
   .apply-btn kbd {
@@ -4144,6 +4180,144 @@ body.is-loading .matrix-card {
   }
 }
 
+@media (min-width: 601px) and (max-width: 980px) {
+  .matrix {
+    max-width: 680px;
+  }
+}
+
+@media (max-width: 600px) {
+  .mobile-panel-tabs {
+    display: grid;
+    margin-bottom: 10px;
+  }
+  .mobile-panel-tabs button {
+    min-height: 38px;
+    font-size: 9px;
+  }
+  .sidebar {
+    display: block;
+    padding-top: 0;
+  }
+  .sidebar > .panel {
+    display: none;
+    margin-top: 0;
+  }
+  .sidebar[data-mobile-panel="status"] > .status-panel,
+  .sidebar[data-mobile-panel="hint"] > .hint-panel,
+  .sidebar[data-mobile-panel="history"] > .history-panel,
+  .sidebar[data-mobile-panel="collection"] > .collection-panel {
+    display: block;
+  }
+  .goal-switch {
+    grid-template-columns: 1fr 1fr;
+  }
+  .op-switch {
+    gap: 3px;
+  }
+  .op-tab {
+    min-width: 0;
+    gap: 4px;
+    padding: 7px 2px;
+    font-size: 8px;
+  }
+  .op-tab span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .op-tab .op-glyph {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    font-size: 13px;
+  }
+  .top-actions .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .top-actions .solid-btn.compact {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand {
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+  .brand-type strong {
+    font-size: 12px;
+  }
+  .brand-type em {
+    display: none;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .top-actions .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .top-actions .solid-btn.compact {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+  .matrix-topline {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  #redoBtn,
+  .matrix-tools .tool-divider {
+    display: none;
+  }
+  .selection-clear {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font-size: 0;
+  }
+  .selection-clear::after {
+    content: "×";
+    font-size: 14px;
+    line-height: 1;
+  }
+  .tool-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .op-tab {
+    gap: 2px;
+    font-size: 7.5px;
+  }
+  .op-tab span:nth-child(2) {
+    overflow: visible;
+    font-size: 0;
+    text-overflow: clip;
+  }
+  .op-tab span:nth-child(2)::after {
+    content: attr(data-short);
+    font-size: 7.5px;
+  }
+  .op-tab .op-glyph {
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+  }
+  .mobile-panel-tabs button {
+    min-height: 36px;
+    font-size: 8px;
+  }
+}
+
 @media (max-width: 460px) {
   .brand-type strong {
     font-size: 14px;
@@ -4185,6 +4359,15 @@ body.is-loading .matrix-card {
   .win-actions .solid-btn,
   .win-actions .ghost-btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .brand-type strong {
+    font-size: 12px;
+  }
+  .top-actions {
+    gap: 4px;
   }
 }
 

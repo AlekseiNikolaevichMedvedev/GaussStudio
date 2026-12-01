@@ -40,6 +40,7 @@ def test_index_and_assets():
     assert 'href="/static/' not in index.text
     assert "settingsPopover" in index.text
     assert "themeGrid" in index.text
+    assert "mobilePanelTabs" in index.text
 
     css = client.get("/static/styles.css")
     assert css.status_code == 200
@@ -58,6 +59,7 @@ def test_index_and_assets():
     assert "THEMES" in script.text
     assert "Ч/Б" in script.text
     assert "Б/Ч" in script.text
+    assert "activateMobilePanel" in script.text
 
     standalone = client.get("/static/standalone.js")
     assert standalone.status_code == 200
